@@ -1,0 +1,10 @@
+{
+  "extends": "@react-native/typescript-config",
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "types": ["jest"]
+  },
+  "include": ["index.js", "src/**/*", "shared/**/*.ts"],
+  "exclude": ["shared/__tests__"]
+}

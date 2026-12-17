@@ -1,0 +1,9 @@
+android/
+ios/
+.cxx/
+.bundle/
+blob-report/
+mobilewright-report/
+playwright-report/
+test-results/
+package-lock.json

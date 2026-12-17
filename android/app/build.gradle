@@ -1,0 +1,78 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+// -Pe2e=true builds the test APK: debuggable (to drive the WebView), JavaScript bundled in,
+// test hooks included.
+def e2eBuild = (findProperty("e2e") ?: "false").toBoolean()
+
+react {
+    autolinkLibrariesWithApp()
+    if (e2eBuild) {
+        debuggableVariants = []
+        bundleConfig = file("../../metro.config.e2e.js")
+    }
+}
+
+def enableProguardInReleaseBuilds = false
+def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
+
+android {
+    ndkVersion rootProject.ext.ndkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    compileSdk rootProject.ext.compileSdkVersion
+
+    namespace "com.windcheck"
+    buildFeatures {
+        buildConfig true
+    }
+    defaultConfig {
+        applicationId "com.windcheck"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        buildConfigField "boolean", "E2E_BUILD", "$e2eBuild"
+    }
+    // Keeps native build paths short. Windows stops at 260 characters.
+    externalNativeBuild {
+        cmake {
+            buildStagingDirectory "../../.cxx"
+        }
+    }
+    if (e2eBuild) {
+        sourceSets {
+            debug {
+                manifest.srcFile "src/e2e/AndroidManifest.xml"
+            }
+        }
+    }
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            signingConfig signingConfigs.debug
+            minifyEnabled enableProguardInReleaseBuilds
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+}
+
+dependencies {
+    implementation("com.facebook.react:react-android")
+
+    if (hermesEnabled.toBoolean()) {
+        implementation("com.facebook.react:hermes-android")
+    } else {
+        implementation jscFlavor
+    }
+}

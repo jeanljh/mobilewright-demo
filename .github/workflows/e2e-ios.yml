@@ -1,0 +1,69 @@
+name: E2E iOS
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  DO_NOT_TRACK: '1'
+  SIMULATOR: iPhone 16
+
+jobs:
+  e2e:
+    name: iOS simulator
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v6
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile', 'package-lock.json') }}
+
+      - name: Install pods
+        working-directory: ios
+        run: |
+          bundle install
+          bundle exec pod install
+
+      - name: Build test app
+        run: npm run e2e:build:ios
+
+      - name: Boot simulator
+        run: |
+          xcrun simctl boot "$SIMULATOR"
+          xcrun simctl bootstatus "$SIMULATOR" -b
+
+      - name: Run tests
+        run: npm run e2e:ios
+
+      - name: Build HTML report
+        if: ${{ !cancelled() }}
+        run: npx mobilewright merge-reports ./blob-report
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: mobilewright-report-ios
+          path: mobilewright-report/
+          retention-days: 14
