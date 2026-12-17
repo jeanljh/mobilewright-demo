@@ -1,9 +1,8 @@
 import { expect } from '@mobilewright/test';
-import type { Locator } from '@mobilewright/core';
 import type { Severity } from '../../shared/apiTypes';
 import { CHECKLIST, MEASUREMENTS } from '../../shared/rules';
 import { TestIDs } from '../../shared/testIDs';
-import { scribble, scrollTo, typeInto } from '../support/actions';
+import { scribble, scrollTo } from '../support/actions';
 import { WorkOrderScreen } from './WorkOrderScreen';
 import { ScreenObject } from './ScreenObject';
 
@@ -44,10 +43,6 @@ export class InspectionScreen extends ScreenObject {
 
   async expectStep(number: number) {
     await expect(this.step).toContainText(`Step ${number} of 5`);
-  }
-
-  async type(field: Locator, text: string) {
-    await typeInto(this.screen, field, text);
   }
 
   async fillConditions(windSpeed: string) {

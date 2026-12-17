@@ -1,6 +1,6 @@
 import { expect } from '@mobilewright/test';
 import { TestIDs } from '../../shared/testIDs';
-import { scrollTo, typeInto } from '../support/actions';
+import { scrollTo } from '../support/actions';
 import { ScreenObject } from './ScreenObject';
 
 const ids = TestIDs.review;
@@ -33,7 +33,7 @@ export class ApprovalsScreen extends ScreenObject {
 
   async reject(reason: string) {
     await scrollTo(this.screen, this.reason);
-    await typeInto(this.screen, this.reason, reason);
+    await this.type(this.reason, reason);
     await scrollTo(this.screen, this.rejectButton);
     await this.rejectButton.tap();
   }

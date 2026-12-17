@@ -1,7 +1,7 @@
 import { expect } from '@mobilewright/test';
 import type { WorkOrderStatus } from '../../shared/apiTypes';
 import { TestIDs } from '../../shared/testIDs';
-import { pullToRefresh, typeInto } from '../support/actions';
+import { pullToRefresh } from '../support/actions';
 import { ScreenObject } from './ScreenObject';
 
 export class WorkOrdersScreen extends ScreenObject {
@@ -21,7 +21,7 @@ export class WorkOrdersScreen extends ScreenObject {
   }
 
   async searchFor(text: string) {
-    await typeInto(this.screen, this.search, text);
+    await this.type(this.search, text);
   }
 
   async refresh() {

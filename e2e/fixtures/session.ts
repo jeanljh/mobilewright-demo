@@ -12,7 +12,6 @@ export class Session {
     private readonly device: Device,
     private readonly screen: Screen,
     private readonly api: MockApi,
-    private readonly platform?: 'ios' | 'android',
   ) {}
 
   private acceptsLocation = false;
@@ -48,15 +47,36 @@ export class Session {
 
   /** The app is up and listening for links. */
   async ready() {
-    await expect(this.badge).toBeVisible({ timeout: 30_000 });
+    try {
+      await expect(this.badge).toBeVisible({ timeout: 30_000 });
+    } catch (error) {
+      const message = `${(error as Error).message}\n${await this.describeScreen()}`;
+      throw new Error(message, { cause: error });
+    }
+  }
+
+  /** What the device shows, so a failed wait says why. */
+  private async describeScreen() {
+    const front = await this.device.getForegroundApp().then(
+      app => app.bundleId,
+      () => 'unknown',
+    );
+    const texts: string[] = [];
+    const collect = (nodes: Awaited<ReturnType<Screen['viewTree']>>) => {
+      for (const node of nodes) {
+        const text = node.label || node.text;
+        if (text) {
+          texts.push(text);
+        }
+        collect(node.children);
+      }
+    };
+    collect(await this.screen.viewTree().catch(() => []));
+    return `In front: ${front}. On screen: ${texts.slice(0, 8).join(' | ') || 'nothing'}`;
   }
 
   private async open(extra: string) {
     await this.ready();
-    if (this.platform === 'ios') {
-      // iOS may ask "Open in WindCheck?" the first time.
-      this.screen.once('dialog', dialog => dialog.tap(/^open$/i));
-    }
     const tenant = this.api.tenant;
     const link = `windcheck://e2e/session?tenant=${encodeURIComponent(tenant)}${extra}`;
     // Now and then the app ignores the link right after a restart. Sending it again is harmless.

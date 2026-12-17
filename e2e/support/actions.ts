@@ -1,22 +1,35 @@
 import { expect } from '@mobilewright/test';
 import type { Locator, Screen } from '@mobilewright/core';
 
-async function hideKeyboard(screen: Screen) {
-  if (await screen.keyboard.isVisible()) {
+// mobilecli closes the iOS keyboard by attaching lldb to the app, which times out on CI runners.
+// Tapping the field's label closes it instead.
+async function hideKeyboard(screen: Screen, field: Locator, ios: boolean) {
+  if (!(await screen.keyboard.isVisible())) {
+    return;
+  }
+  if (ios) {
+    const box = await field.boundingBox();
+    await screen.tap(Math.round(box.x + box.width / 2), Math.round(box.y - 12));
+  } else {
     await screen.keyboard.hide();
   }
 }
 
 // fill() has been reported to write into the previously focused field on Android, so wait for
 // focus first: https://github.com/mobile-next/mobilewright/issues/494
-export async function typeInto(screen: Screen, field: Locator, text: string, options?: { mask?: boolean }) {
+export async function typeInto(
+  screen: Screen,
+  field: Locator,
+  text: string,
+  { mask, ios = false }: { mask?: boolean; ios?: boolean } = {},
+) {
   await field.tap();
   await expect(field).toBeFocused();
-  await field.fill(text, options);
-  if (!options?.mask) {
+  await field.fill(text, { mask });
+  if (!mask) {
     await expect(field).toHaveValue(text);
   }
-  await hideKeyboard(screen);
+  await hideKeyboard(screen, field, ios);
 }
 
 // A shorter, slower swipe than the default, so it doesn't fling past the target. The default

@@ -5,25 +5,27 @@ import { ApprovalsScreen } from '../screens/ApprovalsScreen';
 import { BriefingScreen } from '../screens/BriefingScreen';
 import { InspectionScreen } from '../screens/InspectionScreen';
 import { LoginScreen } from '../screens/LoginScreen';
+import type { Platform } from '../screens/ScreenObject';
 import { SyncQueueScreen } from '../screens/SyncQueueScreen';
 import { WorkOrderScreen } from '../screens/WorkOrderScreen';
 import { WorkOrdersScreen } from '../screens/WorkOrdersScreen';
 import { MockApi } from '../support/MockApi';
 import { Session } from './session';
 
-const screens = (screen: Screen, device: Device) => ({
-  login: new LoginScreen(screen, device),
-  workOrders: new WorkOrdersScreen(screen, device),
-  workOrder: new WorkOrderScreen(screen, device),
-  briefing: new BriefingScreen(screen, device),
-  inspection: new InspectionScreen(screen, device),
-  syncQueue: new SyncQueueScreen(screen, device),
-  approvals: new ApprovalsScreen(screen, device),
+const screens = (screen: Screen, device: Device, platform?: Platform) => ({
+  login: new LoginScreen(screen, device, platform),
+  workOrders: new WorkOrdersScreen(screen, device, platform),
+  workOrder: new WorkOrderScreen(screen, device, platform),
+  briefing: new BriefingScreen(screen, device, platform),
+  inspection: new InspectionScreen(screen, device, platform),
+  syncQueue: new SyncQueueScreen(screen, device, platform),
+  approvals: new ApprovalsScreen(screen, device, platform),
 });
 
 export type AppScreens = ReturnType<typeof screens>;
 
 interface Fixtures {
+  openPrompt: void;
   /** The mock server, scoped to this test's own data. */
   api: MockApi;
   session: Session;
@@ -36,18 +38,34 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures>({
+  // iOS may ask "Open in WindCheck?" when a test opens a link. Any other dialog is left to the test.
+  openPrompt: [
+    async ({ screen, platform }, use) => {
+      if (platform === 'ios') {
+        const open = /^open$/i;
+        screen.on('dialog', async dialog => {
+          if (dialog.buttons().some(name => open.test(name))) {
+            await dialog.tap(open);
+          }
+        });
+      }
+      await use();
+    },
+    { auto: true },
+  ],
+
   api: async ({}, use, testInfo) => {
     const api = new MockApi(`${testInfo.testId}-${testInfo.retry}-${Date.now().toString(36)}`);
     await api.reset();
     await use(api);
   },
 
-  session: async ({ device, screen, api, platform }, use) => {
-    await use(new Session(device, screen, api, platform));
+  session: async ({ device, screen, api }, use) => {
+    await use(new Session(device, screen, api));
   },
 
-  ui: async ({ device, screen }, use) => {
-    await use(screens(screen, device));
+  ui: async ({ device, screen, platform }, use) => {
+    await use(screens(screen, device, platform));
   },
 
   technician: async ({ session, ui }, use) => {
