@@ -14,5 +14,12 @@ export class LoginScreen extends ScreenObject {
     // mask keeps the password out of the report.
     await this.type(this.password, password, { mask: true });
     await this.submit.tap();
+    if (this.platform === 'ios') {
+      // After a good sign-in iOS asks to save the password, and the prompt covers the app.
+      await this.screen
+        .getByText('Not Now')
+        .tap({ timeout: 5_000 })
+        .catch(() => undefined);
+    }
   }
 }

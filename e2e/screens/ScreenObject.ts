@@ -9,7 +9,7 @@ export class ScreenObject {
   constructor(
     protected readonly screen: Screen,
     protected readonly device: Device,
-    private readonly platform?: Platform,
+    protected readonly platform?: Platform,
   ) {}
 
   async type(field: Locator, text: string, options?: { mask?: boolean }) {
