@@ -42,13 +42,22 @@ export async function scrollTo(screen: Screen, target: Locator, maxSwipes = 6) {
   await expect(target).toBeVisible();
 }
 
+// Drags down and rests there before letting go, like a finger. A plain swipe didn't start the
+// refresh on iOS.
 export async function pullToRefresh(screen: Screen, list: Locator) {
   const box = await list.boundingBox();
-  await screen.swipe('down', {
-    startX: Math.round(box.x + box.width / 2),
-    startY: Math.round(box.y + box.height * 0.15),
-    distance: Math.round(box.height * 0.6),
-    duration: 600,
+  const x = Math.round(box.x + box.width / 2);
+  const top = Math.round(box.y + box.height * 0.15);
+  const bottom = top + Math.round(box.height * 0.6);
+  await screen.gesture({
+    pointers: [
+      [
+        { x, y: top, time: 0 },
+        { x, y: Math.round((top + bottom) / 2), time: 300 },
+        { x, y: bottom, time: 600 },
+        { x, y: bottom, time: 900 },
+      ],
+    ],
   });
 }
 
