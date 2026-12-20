@@ -131,9 +131,10 @@ jobs:
           pattern: blob-report-*
           path: all-blob-reports
           merge-multiple: true
-      - run: npx mobilewright merge-reports ./all-blob-reports
+      - run: npx mobilewright merge-reports --reporter html ./all-blob-reports
       - uses: actions/upload-artifact@v7
         with:
           name: mobilewright-report
-          path: mobilewright-report/
+          path: playwright-report/
+          if-no-files-found: error
           retention-days: 30

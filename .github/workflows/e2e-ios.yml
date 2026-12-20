@@ -54,16 +54,36 @@ jobs:
           xcrun simctl boot "$SIMULATOR"
           xcrun simctl bootstatus "$SIMULATOR" -b
 
+      # mobilecli attaches lldb to the app to close the keyboard and to reach web views, and gives
+      # up after 30 seconds. This shows how long lldb takes here, which also warms it up.
+      - name: Try lldb on the app
+        continue-on-error: true
+        run: |
+          DevToolsSecurity -status
+          sudo DevToolsSecurity -enable
+          dseditgroup -o checkmember -m "$USER" _developer || true
+          unzip -q ios/build/WindCheck.zip -d ios/build/unzipped
+          xcrun simctl install booted ios/build/unzipped/WindCheck.app
+          xcrun simctl launch booted com.windcheck
+          sleep 10
+          pid=$(pgrep -f 'WindCheck.app/WindCheck' | head -n 1)
+          echo "app pid: $pid"
+          time perl -e 'alarm 300; exec @ARGV' lldb -p "$pid" \
+            -o 'expr (void*)dlopen("/none", 2)' -o 'expr (char*)dlerror()' -o detach -o quit || echo "lldb exited with $?"
+          xcrun simctl terminate booted com.windcheck
+          xcrun simctl uninstall booted com.windcheck
+
       - name: Run tests
         run: npm run e2e:ios
 
       - name: Build HTML report
         if: ${{ !cancelled() }}
-        run: npx mobilewright merge-reports ./blob-report
+        run: npx mobilewright merge-reports --reporter html ./blob-report
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: mobilewright-report-ios
-          path: mobilewright-report/
+          path: playwright-report/
+          if-no-files-found: error
           retention-days: 14
