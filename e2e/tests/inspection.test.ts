@@ -38,11 +38,10 @@ test('records a whole inspection @smoke', async ({ technician, api }) => {
 
   const [stored] = await api.inspectionsFor(order.id);
   expect(stored.data.windSpeed).toBe('7.5');
-  expect(stored.data.checklist.lightning).toEqual({
-    result: 'fail',
-    severity: 'high',
-    notes: 'Scorch mark at the tip',
-  });
+  const { lightning } = stored.data.checklist;
+  expect(lightning.result).toBe('fail');
+  expect(lightning.severity).toBe('high');
+  expect(lightning.notes).toBe('Scorch mark at the tip');
   expect(stored.data.pins).toHaveLength(1);
   expect(stored.data.signature.length).toBeGreaterThan(0);
 });
