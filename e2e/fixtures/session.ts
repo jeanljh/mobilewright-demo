@@ -47,32 +47,7 @@ export class Session {
 
   /** The app is up and listening for links. */
   async ready() {
-    try {
-      await expect(this.badge).toBeVisible({ timeout: 30_000 });
-    } catch (error) {
-      const message = `${(error as Error).message}\n${await this.describeScreen()}`;
-      throw new Error(message, { cause: error });
-    }
-  }
-
-  /** What the device shows, so a failed wait says why. */
-  private async describeScreen() {
-    const front = await this.device.getForegroundApp().then(
-      app => app.bundleId,
-      () => 'unknown',
-    );
-    const texts: string[] = [];
-    const collect = (nodes: Awaited<ReturnType<Screen['viewTree']>>) => {
-      for (const node of nodes) {
-        const text = node.label || node.text;
-        if (text) {
-          texts.push(text);
-        }
-        collect(node.children);
-      }
-    };
-    collect(await this.screen.viewTree().catch(() => []));
-    return `In front: ${front}. On screen: ${texts.slice(0, 8).join(' | ') || 'nothing'}`;
+    await expect(this.badge).toBeVisible({ timeout: 30_000 });
   }
 
   private async open(extra: string) {

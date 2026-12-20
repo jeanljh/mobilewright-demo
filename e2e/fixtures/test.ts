@@ -9,6 +9,7 @@ import type { Platform } from '../screens/ScreenObject';
 import { SyncQueueScreen } from '../screens/SyncQueueScreen';
 import { WorkOrderScreen } from '../screens/WorkOrderScreen';
 import { WorkOrdersScreen } from '../screens/WorkOrdersScreen';
+import { describeScreen } from '../support/describeScreen';
 import { MockApi } from '../support/MockApi';
 import { Session } from './session';
 
@@ -26,6 +27,7 @@ export type AppScreens = ReturnType<typeof screens>;
 
 interface Fixtures {
   openPrompt: void;
+  screenOnFailure: void;
   /** The mock server, scoped to this test's own data. */
   api: MockApi;
   session: Session;
@@ -50,6 +52,16 @@ export const test = base.extend<Fixtures>({
         });
       }
       await use();
+    },
+    { auto: true },
+  ],
+
+  screenOnFailure: [
+    async ({ device, screen }, use, testInfo) => {
+      await use();
+      if (testInfo.status !== testInfo.expectedStatus) {
+        console.log(await describeScreen(device, screen));
+      }
     },
     { auto: true },
   ],
