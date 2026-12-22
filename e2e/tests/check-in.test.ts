@@ -1,6 +1,5 @@
 import { expect, test } from '../fixtures/test';
 import { northOf, TURBINE_WT07 } from '../support/geo';
-import { APP_ID } from '../support/env';
 
 // Don't leak the fake position into the next test.
 test.afterEach(async ({ device }) => {
@@ -41,10 +40,8 @@ test('250 m away is still too far @regression', async ({ device, technician }) =
   await expect(technician.workOrder.checkInButton).toBeDisabled();
 });
 
-test('explains itself when location is refused @regression', async ({ app, device, screen, session, ui }) => {
-  // Clearing the app's data also resets its permissions, so the prompt comes back.
-  await app.clearData();
-  await device.launchApp(APP_ID);
+test('explains itself when location is refused @regression', async ({ device, screen, session, ui }) => {
+  await session.clearData();
   await session.as('technician', { allowLocation: false });
   const prompt = screen.waitForEvent('dialog');
   await device.openUrl(ui.workOrder.link('WO-101'));

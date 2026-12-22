@@ -1,6 +1,7 @@
 import { expect } from '@mobilewright/test';
 import type { Device, Screen } from '@mobilewright/core';
 import { TestIDs } from '../../shared/testIDs';
+import { describeScreen } from '../support/describeScreen';
 import { APP_ID, USERS } from '../support/env';
 import type { MockApi } from '../support/MockApi';
 
@@ -43,6 +44,26 @@ export class Session {
     await whileClosed?.();
     await this.device.launchApp(APP_ID);
     await this.ready();
+  }
+
+  /** Clears the app's data, which also brings back its permission prompts, and starts it again. */
+  async clearData() {
+    await this.device.clearAppData(APP_ID);
+    // On CI emulators the app now and then never shows after this launch, so check and try again.
+    for (let attempt = 1; ; attempt++) {
+      await this.device.launchApp(APP_ID);
+      try {
+        await expect(this.badge).toBeVisible({ timeout: 20_000 });
+        return;
+      } catch (error) {
+        if (attempt === 3) {
+          throw error;
+        }
+        const seen = await describeScreen(this.device, this.screen);
+        console.log(`The app did not show after its data was cleared, launching it again. ${seen}`);
+        await this.device.terminateApp(APP_ID);
+      }
+    }
   }
 
   /** The app is up and listening for links. */
