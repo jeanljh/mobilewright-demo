@@ -1,3 +1,4 @@
+import { expect } from '@mobilewright/test';
 import { TestIDs } from '../../shared/testIDs';
 import { ScreenObject } from './ScreenObject';
 
@@ -15,11 +16,19 @@ export class LoginScreen extends ScreenObject {
     await this.type(this.password, password, { mask: true });
     await this.submit.tap();
     if (this.platform === 'ios') {
-      // After a good sign-in iOS asks to save the password, and the prompt covers the app.
-      await this.screen
-        .getByText('Not Now')
-        .tap({ timeout: 5_000 })
-        .catch(() => undefined);
+      await this.declineSavePassword();
+    }
+  }
+
+  /** A good sign-in makes iOS offer to save the password, and the prompt covers the app. */
+  private async declineSavePassword() {
+    const notNow = this.screen.getByText('Not Now');
+    // A bad sign-in shows an error and no prompt, so stop waiting at either.
+    await expect(notNow.or(this.error))
+      .toBeVisible({ timeout: 15_000 })
+      .catch(() => undefined);
+    if (await notNow.isVisible()) {
+      await notNow.tap();
     }
   }
 }
