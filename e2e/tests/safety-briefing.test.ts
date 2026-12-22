@@ -3,6 +3,10 @@ import { expect as webExpect } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { failsWithAWrongAnswer, passesWithCorrectAnswers } from '../specs/briefingSpec';
 
+// mobilecli reaches an iOS web view by attaching lldb and gives it 30 seconds. GitHub's macOS
+// runners need 25 to 55.
+test.skip(({ platform }) => platform === 'ios' && Boolean(process.env.CI), 'lldb is too slow on CI');
+
 test.beforeEach(async ({ technician, api }) => {
   const order = await api.seedWorkOrder({ status: 'in_progress', checkedInAt: new Date().toISOString() });
   await technician.workOrder.open(order.id);
