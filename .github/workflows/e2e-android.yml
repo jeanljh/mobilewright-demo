@@ -105,7 +105,9 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save ${{ env.EMULATOR_OPTIONS }}
           disable-animations: true
-          script: npx mobilewright test --project=android --shard=${{ matrix.shard }}/${{ env.SHARDS }}
+          # Ends by printing what Android did with the app, since a launch sometimes comes to nothing.
+          script: |
+            adb logcat -G 16M; npx mobilewright test --project=android --shard=${{ matrix.shard }}/${{ env.SHARDS }}; code=$?; adb logcat -d -v time | grep -E 'com\.windcheck|ANR in ' | tail -n 150; exit $code
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
