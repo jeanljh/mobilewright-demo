@@ -54,36 +54,6 @@ jobs:
           xcrun simctl boot "$SIMULATOR"
           xcrun simctl bootstatus "$SIMULATOR" -b
 
-      # mobilecli attaches lldb to the app to close the keyboard and to reach web views, and gives
-      # up after 30 seconds. A plain attach took about a minute here, so this times it with and
-      # without a lighter lldb setup, and leaves the lighter one in place for the tests.
-      - name: Try lldb on the app
-        continue-on-error: true
-        run: |
-          unzip -q ios/build/WindCheck.zip -d ios/build/unzipped
-          xcrun simctl install booted ios/build/unzipped/WindCheck.app
-          xcrun simctl launch booted com.windcheck
-          sleep 10
-          pid=$(pgrep -f 'WindCheck.app/WindCheck' | head -n 1)
-          echo "app pid: $pid"
-          attach() {
-            echo "--- attach: $1"
-            time perl -e 'alarm 300; exec @ARGV' lldb -p "$pid" \
-              -o 'expr (void*)dlopen("/none", 2)' -o 'expr (char*)dlerror()' -o detach -o quit \
-              > /tmp/lldb.out 2>&1 || echo "lldb exited with $?"
-            tail -n 3 /tmp/lldb.out
-          }
-          rm -f ~/.lldbinit
-          attach "defaults, cold"
-          attach "defaults, warm"
-          printf '%s\n' \
-            'settings set target.preload-symbols false' \
-            'settings set symbols.enable-external-lookup false' \
-            'settings set target.auto-import-clang-modules false' > ~/.lldbinit
-          attach "lighter setup"
-          xcrun simctl terminate booted com.windcheck
-          xcrun simctl uninstall booted com.windcheck
-
       - name: Run tests
         run: npm run e2e:ios
 

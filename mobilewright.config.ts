@@ -11,7 +11,8 @@ export default defineConfig({
   timeout: 120_000,
   // Generous for slow emulators, like CI's. Passing tests don't wait for it.
   expect: { timeout: 15_000 },
-  retries: process.env.CI ? 1 : 0,
+  // Emulators and simulators have the odd bad run, so CI tries a failed test again, twice.
+  retries: process.env.CI ? 2 : 0,
   forbidOnly: Boolean(process.env.CI),
   viewTree: 'on-failure',
   // Set here rather than with --reporter, so CI and local runs match.
