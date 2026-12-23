@@ -49,7 +49,10 @@ export class Session {
   /** Clears the app's data, which also brings back its permission prompts, and starts it again. */
   async clearData() {
     await this.device.clearAppData(APP_ID);
-    // On CI emulators the app now and then never shows after this launch, so check and try again.
+    // Android tears down the cleared app's task about a second later, and kills an app launched
+    // before then. Nothing on screen shows when that's done, so give it a few seconds.
+    await new Promise(resolve => setTimeout(resolve, 3_000));
+    // Should the app still not show, launch it again.
     for (let attempt = 1; ; attempt++) {
       await this.device.launchApp(APP_ID);
       try {
