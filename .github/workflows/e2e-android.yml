@@ -107,7 +107,7 @@ jobs:
           disable-animations: true
           # Ends by printing what Android did with the app, since a launch sometimes comes to nothing.
           script: |
-            adb logcat -G 16M; npx mobilewright test --project=android --shard=${{ matrix.shard }}/${{ env.SHARDS }}; code=$?; adb logcat -d -v time | grep -E 'com\.windcheck|ANR in ' | tail -n 150; exit $code
+            adb logcat -G 32M; npx mobilewright test --project=android --shard=${{ matrix.shard }}/${{ env.SHARDS }}; code=$?; adb logcat -d -v time | grep -E '(ActivityManager|ActivityTaskManager) *\(.*(com\.windcheck|REQUEST_PERMISSIONS)|adbd.*raw:(am |pm clear).*com\.windcheck|ANR in |AndroidRuntime|Activity (top resumed|idle|launch) timeout' | tail -n 800; exit $code
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
