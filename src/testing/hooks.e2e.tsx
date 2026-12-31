@@ -75,4 +75,6 @@ const styles = StyleSheet.create({
 export const testHooks = {
   enabled: true,
   Badge,
+  // Mobilewright sends a double tap as two requests, which can be over 500 ms apart on a slow machine.
+  doubleTapMs: 3_000,
 };

@@ -4,6 +4,7 @@ import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { DefectPin } from '../../shared/apiTypes';
 import { TestIDs } from '../../shared/testIDs';
 import { useLatest } from '../hooks/useLatest';
+import { testHooks } from '../testing/hooks';
 import { Button } from '../ui/components';
 import { styles as ui } from '../ui/styles';
 import { colors, space } from '../ui/theme';
@@ -11,8 +12,7 @@ import { colors, space } from '../ui/theme';
 const ZOOM = 2.5;
 /** Moving further than this makes it a drag, not a tap. */
 const TAP_SLOP = 10;
-/** Two taps within this time and distance count as a double tap. */
-const DOUBLE_TAP_MS = 500;
+/** Two taps this close together, and soon enough, count as a double tap. */
 const DOUBLE_TAP_SLOP = 30;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -63,7 +63,7 @@ export function BladeMap({ pins, onChange }: { pins: DefectPin[]; onChange: (pin
           timer: setTimeout(() => {
             pending.current = undefined;
             addPin(at);
-          }, DOUBLE_TAP_MS),
+          }, testHooks.doubleTapMs),
         };
       },
     });
