@@ -55,6 +55,8 @@ jobs:
         run: |
           xcrun simctl boot "$SIMULATOR"
           xcrun simctl bootstatus "$SIMULATOR" -b
+          # Otherwise iOS offers to save the password after a sign-in, sometimes as a blank sheet.
+          xcrun simctl spawn "$SIMULATOR" defaults write com.apple.WebUI AutoFillPasswords -bool NO
 
       # The first install and launch on a new simulator can hang for minutes, longer than the
       # tests can wait. Doing them with mobilecli first, which has no such limit, gets that over with.
