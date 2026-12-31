@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '0 3 * * *'
+    # GitHub starts schedules hours late. At this time that means about 01:00 to 04:00 UTC, when
+    # a Mac is easier to get.
+    - cron: '17 21 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -53,6 +55,23 @@ jobs:
         run: |
           xcrun simctl boot "$SIMULATOR"
           xcrun simctl bootstatus "$SIMULATOR" -b
+
+      # The first install and launch on a new simulator can hang for minutes, longer than the
+      # tests can wait. Doing them with mobilecli first, which has no such limit, gets that over with.
+      - name: Warm up simulator
+        timeout-minutes: 15
+        continue-on-error: true
+        run: |
+          for attempt in 1 2 3; do
+            npx mobilecli agent install &&
+              npx mobilecli apps install ios/build/WindCheck.zip &&
+              npx mobilecli apps foreground &&
+              npx mobilecli apps launch com.windcheck &&
+              npx mobilecli apps foreground &&
+              exit 0
+            sleep 10
+          done
+          exit 1
 
       - name: Run tests
         run: npm run e2e:ios
