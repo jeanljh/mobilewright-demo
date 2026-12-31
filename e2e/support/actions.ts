@@ -1,15 +1,14 @@
 import { expect } from '@mobilewright/test';
 import type { Locator, Screen } from '@mobilewright/core';
 
-// mobilecli closes the iOS keyboard by attaching lldb to the app, which times out on CI runners.
-// Tapping the field's label closes it instead.
-async function hideKeyboard(screen: Screen, field: Locator, ios: boolean) {
+// keyboard.hide() attaches lldb to the app on iOS, which times out on CI runners. Return closes
+// the keyboard there, as every field in the app is a single line.
+async function hideKeyboard(screen: Screen, ios: boolean) {
   if (!(await screen.keyboard.isVisible())) {
     return;
   }
   if (ios) {
-    const box = await field.boundingBox();
-    await screen.tap(Math.round(box.x + box.width / 2), Math.round(box.y - 12));
+    await screen.pressButton('ENTER');
   } else {
     await screen.keyboard.hide();
   }
@@ -29,7 +28,11 @@ export async function typeInto(
   if (!mask) {
     await expect(field).toHaveValue(text);
   }
-  await hideKeyboard(screen, field, ios);
+  await hideKeyboard(screen, ios);
+  if (!mask) {
+    // Closing the keyboard must not change what was typed.
+    await expect(field).toHaveValue(text);
+  }
 }
 
 // A shorter, slower swipe than the default, so it doesn't fling past the target. The default
